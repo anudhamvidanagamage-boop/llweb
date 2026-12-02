@@ -37,9 +37,9 @@ h1, h2, h3, .font-editorial {
 .luxe-hero-overlay {
   background: linear-gradient(
     90deg,
-    rgba(0, 0, 0, 0.75) 0%,
-    rgba(0, 0, 0, 0.75) 50%,
-    rgba(0, 0, 0, 0) 75%
+    rgba(0, 0, 0, 0.55) 0%,
+    rgba(0, 0, 0, 0.35) 45%,
+    rgba(0, 0, 0, 0) 68%
   );
 }
 
@@ -61,7 +61,7 @@ h1, h2, h3, .font-editorial {
 
 .luxe-hero-image {
   animation: luxe-hero-image-settle 1.6s ease-out both;
-  transform-origin: 70% 24%;
+  transform-origin: 71% 18%;
 }
 
 .luxe-hero-reveal {
@@ -110,7 +110,7 @@ h1, h2, h3, .font-editorial {
   }
 
   .luxe-hero-image {
-    transform-origin: 70% 20%;
+    transform-origin: 71% 15%;
   }
 
   .luxe-hero-overlay {

@@ -31,12 +31,12 @@ export default async function HomePage() {
       <section className="relative isolate h-[80svh] min-h-[540px] max-h-[780px] overflow-hidden border-b border-neutral-200 md:h-[85svh] md:min-h-[600px] md:max-h-[860px]">
         <div className="luxe-hero-image-frame absolute inset-0">
           <Image
-            src="/uploads/products/hero.jpg"
+            src="/uploads/products/hero-editorial.webp"
             alt="Woman in an elegant black handloom saree standing in a sunlit architectural interior"
             fill
             priority
             sizes="100vw"
-            className="luxe-hero-image object-cover object-[70%_20%] md:object-[74%_24%] lg:object-[70%_24%]"
+            className="luxe-hero-image object-cover object-[71%_15%] md:object-[74%_18%] lg:object-[71%_18%]"
           />
         </div>
         <div className="luxe-hero-overlay absolute inset-0" />
