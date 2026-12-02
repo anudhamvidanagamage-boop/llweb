@@ -61,7 +61,7 @@ h1, h2, h3, .font-editorial {
 
 .luxe-hero-image {
   animation: luxe-hero-image-settle 1.6s ease-out both;
-  transform-origin: center;
+  transform-origin: 70% 24%;
 }
 
 .luxe-hero-reveal {
@@ -110,12 +110,7 @@ h1, h2, h3, .font-editorial {
   }
 
   .luxe-hero-image {
-    transform-origin: center;
-  }
-
-  .luxe-hero-image-frame {
-    transform: scale(1.15);
-    transform-origin: center bottom;
+    transform-origin: 70% 20%;
   }
 
   .luxe-hero-overlay {
