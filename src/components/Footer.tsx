@@ -7,12 +7,20 @@ export function Footer({ settings }: { settings: StoreSettings }) {
       <div className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-4">
           <div className="space-y-4">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/logo-emblem.png"
-              alt="Luxe Loomie Emblem"
-              className="h-12 w-12 object-contain"
-            />
+            <Link href="/" className="inline-flex items-center gap-2.5" aria-label="Luxe Loomie Home">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-emblem-trim.png"
+                alt="Luxe Loomie Emblem"
+                className="h-10 w-auto object-contain"
+              />
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/brand/logo-wordmark-trim.png"
+                alt="LUXE LOOMIE"
+                className="h-[12px] w-auto object-contain"
+              />
+            </Link>
             <p className="font-serif text-lg leading-relaxed">{settings.tagline}</p>
             <p className="text-xs leading-relaxed text-neutral-600">
               {settings.address}

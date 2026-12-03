@@ -60,24 +60,24 @@ export function Header() {
           <Menu className="h-5 w-5" />
         </button>
 
-        {/* Unaltered Official Logo */}
-        <Link href="/" className="flex items-center gap-1.5 sm:gap-2.5" aria-label="Luxe Loomie Home">
-          <span className="relative h-12 w-12 shrink-0 overflow-hidden">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/logo-emblem.png"
-              alt="Luxe Loomie Emblem"
-              className="absolute left-1/2 top-1/2 h-[76px] w-[76px] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain"
-            />
-          </span>
-          <span className="relative h-12 w-[160px] shrink-0 overflow-hidden sm:w-[208px]">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/brand/logo-wordmark.png"
-              alt="LUXE LOOMIE"
-              className="absolute left-1/2 top-1/2 h-[220px] w-[220px] max-w-none -translate-x-1/2 -translate-y-1/2 object-contain sm:h-[288px] sm:w-[288px]"
-            />
-          </span>
+        {/* Unaltered Official Logo Lockup */}
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2.5 sm:gap-3 shrink-0"
+          aria-label="Luxe Loomie Home"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-emblem-trim.png"
+            alt="Luxe Loomie Emblem"
+            className="h-9 w-auto object-contain sm:h-12"
+          />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/brand/logo-wordmark-trim.png"
+            alt="LUXE LOOMIE"
+            className="h-[10.5px] w-auto object-contain sm:h-[14px]"
+          />
         </Link>
 
         {/* Desktop navigation */}
