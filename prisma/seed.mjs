@@ -124,6 +124,12 @@ async function main() {
     },
   });
 
+  // Backfill pre-existing admin accounts created before emailVerified was introduced
+  await prisma.user.updateMany({
+    where: { emailVerified: null, emailVerifyTokenHash: null },
+    data: { emailVerified: now },
+  });
+
   for (const [key, value] of Object.entries(DEFAULT_SETTINGS)) {
     await prisma.setting.upsert({
       where: { key },

@@ -88,3 +88,83 @@ export async function POST(request: Request) {
     );
   }
 }
+
+export async function PATCH(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const rl = rateLimit(`admin-users-patch:${getClientIp(request)}`, 20, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
+
+  let session;
+  try {
+    session = await requireAdmin("OWNER");
+  } catch (err) {
+    const code = err instanceof Error && err.message === "FORBIDDEN" ? 403 : 401;
+    return NextResponse.json({ error: "Owner access required" }, { status: code });
+  }
+
+  try {
+    const body = await request.json();
+    const userId = sanitizeText(body.userId, 64);
+    const action = sanitizeText(body.action, 20);
+
+    if (!userId || (action !== "resend" && action !== "verify")) {
+      return NextResponse.json({ error: "Invalid userId or action." }, { status: 400 });
+    }
+
+    const target = await prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, email: true },
+    });
+    if (!target) {
+      return NextResponse.json({ error: "User not found." }, { status: 404 });
+    }
+
+    if (action === "verify") {
+      await prisma.user.update({
+        where: { id: userId },
+        data: {
+          emailVerified: new Date(),
+          emailVerifyTokenHash: null,
+          emailVerifyExpires: null,
+        },
+      });
+      await logAudit({
+        userId: session.userId,
+        action: "ADMIN_USER_VERIFIED_BY_OWNER",
+        entityType: "User",
+        entityId: userId,
+        details: { email: target.email },
+      });
+      return NextResponse.json({ ok: true });
+    }
+
+    const { rawToken, tokenHash, expiresAt } = generateEmailVerificationToken();
+    await prisma.user.update({
+      where: { id: userId },
+      data: {
+        emailVerifyTokenHash: tokenHash,
+        emailVerifyExpires: expiresAt,
+      },
+    });
+    await logAudit({
+      userId: session.userId,
+      action: "ADMIN_USER_VERIFY_LINK_ISSUED",
+      entityType: "User",
+      entityId: userId,
+      details: { email: target.email },
+    });
+
+    const verificationUrl = `/admin/verify-email?token=${encodeURIComponent(rawToken)}`;
+    return NextResponse.json({ verificationUrl });
+  } catch {
+    return NextResponse.json({ error: "Could not update user verification." }, { status: 400 });
+  }
+}

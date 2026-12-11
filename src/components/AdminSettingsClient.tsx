@@ -19,6 +19,7 @@ interface AdminUser {
   name: string;
   email: string;
   role: string;
+  emailVerified: string | null;
   createdAt: string;
 }
 
@@ -49,6 +50,7 @@ export function AdminSettingsClient({
   const [msg, setMsg] = useState("");
 
   // New user form
+  const [userList, setUserList] = useState<AdminUser[]>(users);
   const [newName, setNewName] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [newPwd, setNewPwd] = useState("");
@@ -101,6 +103,17 @@ export function AdminSettingsClient({
       setUserMsg(
         `User ${data.user.email} created as ${data.user.role}. Email verification is required before login.`
       );
+      setUserList((prev) => [
+        {
+          id: data.user.id,
+          name: data.user.name,
+          email: data.user.email,
+          role: data.user.role,
+          emailVerified: null,
+          createdAt: new Date().toISOString(),
+        },
+        ...prev,
+      ]);
       if (data.verificationUrl) {
         setVerifyLink(`${window.location.origin}${data.verificationUrl}`);
       }
@@ -109,6 +122,31 @@ export function AdminSettingsClient({
       setNewPwd("");
     } catch (err) {
       setUserMsg(err instanceof Error ? err.message : "Could not create user.");
+    }
+  };
+
+  const handleUserVerification = async (userId: string, action: "resend" | "verify") => {
+    setUserMsg("");
+    setVerifyLink("");
+    try {
+      const res = await fetch("/api/admin/users", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ userId, action }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error);
+      if (action === "verify") {
+        setUserList((prev) =>
+          prev.map((u) => (u.id === userId ? { ...u, emailVerified: new Date().toISOString() } : u))
+        );
+        setUserMsg("User marked as email verified.");
+      } else if (data.verificationUrl) {
+        setVerifyLink(`${window.location.origin}${data.verificationUrl}`);
+        setUserMsg("New 24-hour verification link generated below.");
+      }
+    } catch (err) {
+      setUserMsg(err instanceof Error ? err.message : "Could not update user verification.");
     }
   };
 
@@ -351,16 +389,49 @@ export function AdminSettingsClient({
                 <th className="p-2.5">Name</th>
                 <th className="p-2.5">Email</th>
                 <th className="p-2.5">Role</th>
+                <th className="p-2.5">Status</th>
                 <th className="p-2.5">Created</th>
+                <th className="p-2.5 text-right">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-200">
-              {users.map((u) => (
+              {userList.map((u) => (
                 <tr key={u.id}>
                   <td className="p-2.5 font-medium">{u.name}</td>
                   <td className="p-2.5">{u.email}</td>
                   <td className="p-2.5">{u.role}</td>
+                  <td className="p-2.5">
+                    {u.emailVerified ? (
+                      <span className="border border-black px-2 py-0.5 text-[10px] uppercase tracking-wider">
+                        Verified
+                      </span>
+                    ) : (
+                      <span className="border border-neutral-300 bg-neutral-100 px-2 py-0.5 text-[10px] uppercase tracking-wider text-neutral-700">
+                        Pending
+                      </span>
+                    )}
+                  </td>
                   <td className="p-2.5">{new Date(u.createdAt).toLocaleDateString()}</td>
+                  <td className="p-2.5 text-right">
+                    {!u.emailVerified && (
+                      <div className="inline-flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleUserVerification(u.id, "resend")}
+                          className="underline hover:text-neutral-600"
+                        >
+                          Verify Link
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleUserVerification(u.id, "verify")}
+                          className="underline hover:text-neutral-600"
+                        >
+                          Mark Verified
+                        </button>
+                      </div>
+                    )}
+                  </td>
                 </tr>
               ))}
             </tbody>

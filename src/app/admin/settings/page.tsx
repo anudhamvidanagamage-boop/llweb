@@ -14,7 +14,7 @@ export default async function AdminSettingsPage() {
   const [settings, users, auditLogs] = await Promise.all([
     getStoreSettings(),
     prisma.user.findMany({
-      select: { id: true, name: true, email: true, role: true, createdAt: true },
+      select: { id: true, name: true, email: true, role: true, emailVerified: true, createdAt: true },
       orderBy: { createdAt: "desc" },
     }),
     prisma.auditLog.findMany({
