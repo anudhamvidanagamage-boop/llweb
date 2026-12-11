@@ -54,6 +54,7 @@ export function AdminSettingsClient({
   const [newPwd, setNewPwd] = useState("");
   const [newRole, setNewRole] = useState("STAFF");
   const [userMsg, setUserMsg] = useState("");
+  const [verifyLink, setVerifyLink] = useState("");
 
   const handleSave = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -88,6 +89,7 @@ export function AdminSettingsClient({
 
   const handleCreateUser = async () => {
     setUserMsg("");
+    setVerifyLink("");
     try {
       const res = await fetch("/api/admin/users", {
         method: "POST",
@@ -96,7 +98,12 @@ export function AdminSettingsClient({
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error);
-      setUserMsg(`User ${data.user.email} created as ${data.user.role}.`);
+      setUserMsg(
+        `User ${data.user.email} created as ${data.user.role}. Email verification is required before login.`
+      );
+      if (data.verificationUrl) {
+        setVerifyLink(`${window.location.origin}${data.verificationUrl}`);
+      }
       setNewName("");
       setNewEmail("");
       setNewPwd("");
@@ -381,7 +388,7 @@ export function AdminSettingsClient({
               type="password"
               value={newPwd}
               onChange={(e) => setNewPwd(e.target.value)}
-              placeholder="Password (8+ chars)"
+              placeholder="Password (10+ chars, Aa1)"
               className="border border-neutral-300 px-3 py-2 text-xs outline-none focus:border-black"
             />
             <div className="flex gap-2">
@@ -403,6 +410,12 @@ export function AdminSettingsClient({
             </div>
           </div>
           {userMsg && <p className="text-xs">{userMsg}</p>}
+          {verifyLink && (
+            <div className="border border-neutral-300 bg-neutral-50 p-3 text-xs break-all">
+              <span className="font-semibold">Verification Link (share once with user): </span>
+              <span>{verifyLink}</span>
+            </div>
+          )}
         </div>
       </section>
 

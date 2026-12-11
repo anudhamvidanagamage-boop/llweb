@@ -1,5 +1,8 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { verifySameOrigin } from "@/lib/auth";
+import { getClientIp, rateLimit } from "@/lib/rate-limit";
+import { sanitizeText } from "@/lib/validation";
 
 const ALLOWED_TYPES = new Set([
   "PAGE_VIEW",
@@ -37,25 +40,35 @@ function detectSource(referrer: string, utmSource?: string): string {
 }
 
 export async function POST(request: Request) {
+  if (!verifySameOrigin(request)) {
+    return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
+  }
+
+  const rl = rateLimit(`events:${getClientIp(request)}`, 120, 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json({ ok: false }, { status: 429 });
+  }
+
   try {
     const body = await request.json();
-    const type = String(body.type || "");
+    const type = sanitizeText(body.type, 32);
     if (!ALLOWED_TYPES.has(type)) {
       return NextResponse.json({ error: "Invalid event type" }, { status: 400 });
     }
 
     const ua = request.headers.get("user-agent") || "";
-    const referrer = String(body.referrer || request.headers.get("referer") || "");
-    const path = String(body.path || "/").slice(0, 200);
-    const productId = body.productId ? String(body.productId) : null;
-    const sessionId = body.sessionId ? String(body.sessionId).slice(0, 64) : null;
+    const referrer = sanitizeText(body.referrer || request.headers.get("referer") || "", 500);
+    const rawPath = sanitizeText(body.path || "/", 200);
+    const safePath = rawPath.startsWith("/") ? rawPath : "/";
+    const productId = body.productId ? sanitizeText(body.productId, 64) : null;
+    const sessionId = body.sessionId ? sanitizeText(body.sessionId, 64) : null;
 
     await prisma.event.create({
       data: {
         type,
-        path,
+        path: safePath,
         productId,
-        source: detectSource(referrer, body.utmSource),
+        source: detectSource(referrer, body.utmSource ? sanitizeText(body.utmSource, 64) : undefined),
         device: detectDevice(ua),
         sessionId,
       },

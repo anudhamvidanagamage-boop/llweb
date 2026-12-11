@@ -5,11 +5,22 @@ import crypto from "crypto";
 import sharp from "sharp";
 import { put } from "@vercel/blob";
 import { requireAdmin, verifySameOrigin } from "@/lib/auth";
+import { getClientIp, rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { detectFileSignature, sanitizeText } from "@/lib/validation";
 
 export async function POST(request: Request) {
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
+
+  const rl = rateLimit(`admin-upload:${getClientIp(request)}`, 30, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many uploads. Please wait." },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
+
   try {
     await requireAdmin();
   } catch {
@@ -19,19 +30,37 @@ export async function POST(request: Request) {
   try {
     const formData = await request.formData();
     const files = formData.getAll("files");
-    if (!files.length) {
-      return NextResponse.json({ error: "No files uploaded" }, { status: 400 });
+    if (!files.length || files.length > 10) {
+      return NextResponse.json(
+        { error: "Upload between 1 and 10 images per request." },
+        { status: 400 }
+      );
     }
 
     const uploaded: Array<{ url: string; altText: string }> = [];
 
     for (const item of files) {
       if (!(item instanceof File)) continue;
-      if (item.size > 12 * 1024 * 1024) continue;
+      if (item.size === 0 || item.size > 10 * 1024 * 1024) {
+        return NextResponse.json(
+          { error: "Each image must be under 10 MB." },
+          { status: 400 }
+        );
+      }
 
       const inputBuf = Buffer.from(await item.arrayBuffer());
-      const filename = `saree-${Date.now()}-${crypto.randomBytes(4).toString("hex")}.webp`;
-      const altText = item.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " ");
+      const detected = detectFileSignature(inputBuf);
+      if (detected !== "jpeg" && detected !== "png" && detected !== "webp") {
+        return NextResponse.json(
+          { error: "Only verified JPG, PNG, or WebP images are permitted." },
+          { status: 400 }
+        );
+      }
+
+      const filename = `saree-${Date.now()}-${crypto.randomBytes(6).toString("hex")}.webp`;
+      const altText =
+        sanitizeText(item.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "), 140) ||
+        "Luxe Loomie saree";
 
       const webpBuf = await sharp(inputBuf)
         .rotate()
@@ -48,7 +77,6 @@ export async function POST(request: Request) {
         });
         url = blob.url;
       } else if (process.env.VERCEL) {
-        // Fallback when deployed on Vercel without Vercel Blob configured yet
         const compactBuf = await sharp(inputBuf)
           .rotate()
           .resize({ width: 900, height: 1125, fit: "inside", withoutEnlargement: true })

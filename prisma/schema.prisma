@@ -133,14 +133,17 @@ model Event {
 }
 
 model User {
-  id           String     @id @default(cuid())
-  email        String     @unique
-  name         String
-  passwordHash String
-  role         String     @default("STAFF") // OWNER | STAFF
-  auditLogs    AuditLog[]
-  createdAt    DateTime   @default(now())
-  updatedAt    DateTime   @updatedAt
+  id                   String     @id @default(cuid())
+  email                String     @unique
+  name                 String
+  passwordHash         String
+  role                 String     @default("STAFF") // OWNER | STAFF
+  emailVerified        DateTime?
+  emailVerifyTokenHash String?
+  emailVerifyExpires   DateTime?
+  auditLogs            AuditLog[]
+  createdAt            DateTime   @default(now())
+  updatedAt            DateTime   @updatedAt
 }
 
 model Setting {

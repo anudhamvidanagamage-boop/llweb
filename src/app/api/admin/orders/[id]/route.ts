@@ -1,6 +1,12 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { logAudit, requireAdmin, verifySameOrigin } from "@/lib/auth";
+import { ORDER_STATUSES } from "@/lib/constants";
+import { getClientIp, rateLimit, rateLimitHeaders } from "@/lib/rate-limit";
+import { sanitizeText } from "@/lib/validation";
+
+const VALID_ORDER_STATUSES = new Set<string>(ORDER_STATUSES);
+const VALID_SLIP_STATUSES = new Set(["PENDING", "APPROVED", "REJECTED"]);
 
 export async function PATCH(
   request: Request,
@@ -9,6 +15,14 @@ export async function PATCH(
   if (!verifySameOrigin(request)) {
     return NextResponse.json({ error: "Invalid origin" }, { status: 403 });
   }
+  const rl = rateLimit(`admin-orders:${getClientIp(request)}`, 60, 15 * 60 * 1000);
+  if (!rl.allowed) {
+    return NextResponse.json(
+      { error: "Too many requests" },
+      { status: 429, headers: rateLimitHeaders(rl) }
+    );
+  }
+
   let session;
   try {
     session = await requireAdmin();
@@ -25,10 +39,18 @@ export async function PATCH(
   });
   if (!existing) return NextResponse.json({ error: "Order not found" }, { status: 404 });
 
-  const nextStatus = body.status ? String(body.status) : existing.status;
+  const nextStatus = body.status ? sanitizeText(body.status, 32) : existing.status;
+  if (!VALID_ORDER_STATUSES.has(nextStatus)) {
+    return NextResponse.json({ error: "Invalid order status" }, { status: 400 });
+  }
+
+  const nextSlipStatus =
+    body.slipStatus !== undefined ? sanitizeText(body.slipStatus, 24) : existing.slipStatus;
+  if (nextSlipStatus && !VALID_SLIP_STATUSES.has(nextSlipStatus)) {
+    return NextResponse.json({ error: "Invalid slip status" }, { status: 400 });
+  }
 
   const updated = await prisma.$transaction(async (tx) => {
-    // Auto-restore stock if transitioning into CANCELLED or RETURNED from a non-cancelled state
     const wasCancelled = existing.status === "CANCELLED" || existing.status === "RETURNED";
     const willCancel = nextStatus === "CANCELLED" || nextStatus === "RETURNED";
     if (!wasCancelled && willCancel) {
@@ -47,12 +69,16 @@ export async function PATCH(
       where: { id },
       data: {
         status: nextStatus,
-        slipStatus: body.slipStatus ?? existing.slipStatus,
-        courier: body.courier !== undefined ? String(body.courier) : existing.courier,
+        slipStatus: nextSlipStatus,
+        courier: body.courier !== undefined ? sanitizeText(body.courier, 80) : existing.courier,
         trackingNumber:
-          body.trackingNumber !== undefined ? String(body.trackingNumber) : existing.trackingNumber,
+          body.trackingNumber !== undefined
+            ? sanitizeText(body.trackingNumber, 80)
+            : existing.trackingNumber,
         internalNotes:
-          body.internalNotes !== undefined ? String(body.internalNotes) : existing.internalNotes,
+          body.internalNotes !== undefined
+            ? sanitizeText(body.internalNotes, 1000)
+            : existing.internalNotes,
       },
       include: { items: true, customer: true },
     });

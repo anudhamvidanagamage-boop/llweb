@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma";
 import { getStoreSettings } from "@/lib/settings";
 import { getActiveProducts, mapProductToCard } from "@/lib/products";
 import { parseJsonArray } from "@/lib/constants";
+import { escapeJsonLd } from "@/lib/validation";
 import { ProductDetailClient } from "@/components/ProductDetailClient";
 import { ProductCard } from "@/components/ProductCard";
 
@@ -69,7 +70,7 @@ export default async function ProductPage({
     <div className="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8">
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: escapeJsonLd(jsonLd) }}
       />
 
       <ProductDetailClient

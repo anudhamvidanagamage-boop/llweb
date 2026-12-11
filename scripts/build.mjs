@@ -7,11 +7,12 @@ run(`${npx} prisma generate`);
 
 const dbUrl = process.env.DATABASE_URL || "";
 if (dbUrl.startsWith("postgresql://") || dbUrl.startsWith("postgres://")) {
-  console.log("PostgreSQL DATABASE_URL detected — pushing schema and seeding...");
+  console.log("PostgreSQL DATABASE_URL detected — pushing schema, seeding, and enabling RLS...");
   run(`${npx} prisma db push --skip-generate`);
   run("node prisma/seed.mjs");
+  run("node prisma/enable-rls.mjs");
 } else {
-  console.log("Skipping prisma db push & seed (no PostgreSQL DATABASE_URL set).");
+  console.log("Skipping prisma db push, seed & RLS (no PostgreSQL DATABASE_URL set).");
 }
 
 run(`${npx} next build`);

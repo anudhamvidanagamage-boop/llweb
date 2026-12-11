@@ -99,25 +99,28 @@ async function main() {
   const ownerHash = bcrypt.hashSync("LuxeLoomie2026!", 12);
   const staffHash = bcrypt.hashSync("StaffLoomie2026!", 12);
 
+  const now = new Date();
   await prisma.user.upsert({
     where: { email: "owner@luxeloomie.lk" },
-    update: {},
+    update: { emailVerified: now },
     create: {
       email: "owner@luxeloomie.lk",
       name: "Store Owner",
       passwordHash: ownerHash,
       role: "OWNER",
+      emailVerified: now,
     },
   });
 
   await prisma.user.upsert({
     where: { email: "staff@luxeloomie.lk" },
-    update: {},
+    update: { emailVerified: now },
     create: {
       email: "staff@luxeloomie.lk",
       name: "Store Staff",
       passwordHash: staffHash,
       role: "STAFF",
+      emailVerified: now,
     },
   });
 
